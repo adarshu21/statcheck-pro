@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StatCheck Pro — Statutory Compliance Checker for CAs</title>
+  <meta name="description" content="Comprehensive statutory compliance checker for Chartered Accountants — GST, TDS, ESI, PF, PT compliance verification and Excel export.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚖️</div>
+        <span class="logo-text">StatCheck Pro</span>
+      </div>
+      <div class="header-fy">
+        <label for="fySelect">Financial Year:</label>
+        <select class="fy-select" id="fySelect">
+          <option value="2025-26">2025-26</option>
+          <option value="2024-25" selected>2024-25</option>
+          <option value="2023-24">2023-24</option>
+          <option value="2022-23">2022-23</option>
+          <option value="2021-22">2021-22</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs">
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="dashboard">
+        <span class="tab-icon">📊</span> Dashboard
+      </button>
+      <button class="tab-btn" data-tab="gst">
+        <span class="tab-icon">🏛️</span> GST
+        <span class="tab-badge pending" id="gstBadge">Pending</span>
+      </button>
+      <button class="tab-btn" data-tab="tds">
+        <span class="tab-icon">💰</span> TDS
+        <span class="tab-badge pending" id="tdsBadge">Pending</span>
+      </button>
+      <button class="tab-btn" data-tab="esi">
+        <span class="tab-icon">🏥</span> ESI
+        <span class="tab-badge pending" id="esiBadge">Pending</span>
+      </button>
+      <button class="tab-btn" data-tab="pf">
+        <span class="tab-icon">🏦</span> PF
+        <span class="tab-badge pending" id="pfBadge">Pending</span>
+      </button>
+      <button class="tab-btn" data-tab="pt">
+        <span class="tab-icon">📋</span> PT
+        <span class="tab-badge pending" id="ptBadge">Pending</span>
+      </button>
+      <button class="tab-btn" data-tab="export">
+        <span class="tab-icon">📥</span> Export
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <section class="tab-panel active" id="panel-dashboard">
+      <div class="dashboard-hero">
+        <h1>Statutory Compliance Checker</h1>
+        <p>Upload your GST, TDS, ESI, PF & PT returns — we'll verify filing dates, check compliance, and generate a comprehensive Excel report.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card indigo">
+          <div class="stat-header">
+            <div class="stat-icon indigo">🏛️</div>
+            <span class="stat-label">GST</span>
+          </div>
+          <div class="stat-value" id="dashGstCount">0/24</div>
+          <div class="stat-sub">GSTR-1 & GSTR-3B returns processed</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-header">
+            <div class="stat-icon green">💰</div>
+            <span class="stat-label">TDS</span>
+          </div>
+          <div class="stat-value" id="dashTdsCount">0/4</div>
+          <div class="stat-sub">Quarterly returns checked</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-header">
+            <div class="stat-icon amber">🏥</div>
+            <span class="stat-label">ESI</span>
+          </div>
+          <div class="stat-value" id="dashEsiCount">0/12</div>
+          <div class="stat-sub">Monthly filings verified</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-header">
+            <div class="stat-icon red">🏦</div>
+            <span class="stat-label">PF</span>
+          </div>
+          <div class="stat-value" id="dashPfCount">0/12</div>
+          <div class="stat-sub">Monthly filings verified</div>
+        </div>
+      </div>
+
+      <!-- Compliance Summary Table -->
+      <div class="section-card">
+        <div class="section-title">📋 Compliance Overview</div>
+        <div class="section-desc">Real-time compliance status across all statutory heads for the selected financial year.</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="overallProgress" style="width: 0%"></div>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Overall Compliance</span>
+          <span class="data-value" id="overallPct">0%</span>
+        </div>
+        <div id="dashboardSummary" class="empty-state">
+          <div class="empty-icon">📂</div>
+          <h3>No data yet</h3>
+          <p>Navigate to each tab and upload your returns to begin the compliance check.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GST ==================== -->
+    <section class="tab-panel" id="panel-gst">
+      <div class="section-card">
+        <div class="section-title">🏛️ GST Compliance Check</div>
+        <div class="section-desc">Verify GSTR-1 and GSTR-3B return filings for the selected financial year. Use auto-fetch or upload manually.</div>
+      </div>
+
+      <!-- Mode Toggle -->
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="gst-auto">🌐 Auto-Fetch from Portal</button>
+        <button class="mode-btn" data-mode="gst-manual">📤 Manual Upload</button>
+      </div>
+
+      <!-- AUTO MODE -->
+      <div class="mode-content active" id="gst-auto">
+        <div class="section-card">
+          <div class="section-title">🔐 GST Portal Login</div>
+          <div class="section-desc">Enter your GST portal credentials. We'll redirect you to the GST portal with credentials ready — you only need to enter the captcha.</div>
+
+          <div class="portal-info">
+            <span class="info-icon">ℹ️</span>
+            <span>Due to browser security, we'll open the GST portal in a new tab. Copy the credentials below, login, and download your GSTR-1 & GSTR-3B returns for the selected financial year. Then come back and upload them in the Manual Upload tab.</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">GSTIN / Username</label>
+              <input type="text" class="form-input" id="gstUsername" placeholder="Enter GSTIN or username">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input type="password" class="form-input" id="gstPassword" placeholder="Enter password">
+            </div>
+          </div>
+          <div style="margin-top:1rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="gstPortalBtn" onclick="openGSTPortal()">
+              🌐 Open GST Portal
+            </button>
+            <button class="btn btn-outline" onclick="copyGSTCredentials()">
+              📋 Copy Credentials
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANUAL MODE -->
+      <div class="mode-content" id="gst-manual">
+        <div class="section-card">
+          <div class="section-title">📤 Upload GSTR-1 Returns</div>
+          <div class="section-desc">Upload GSTR-1 return PDFs. We'll extract the ARN Date from Table 2(d) and the tax period from the top-right corner.</div>
+          <div class="upload-zone" id="gstr1UploadZone">
+            <input type="file" id="gstr1Files" multiple accept=".pdf,.json" onchange="handleGSTR1Upload(event)">
+            <div class="upload-icon">📄</div>
+            <div class="upload-text">Drop GSTR-1 return files here or click to browse</div>
+            <div class="upload-sub">Supports PDF files — upload all months at once</div>
+          </div>
+          <div id="gstr1FileList" style="margin-top:1rem;"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">📤 Upload GSTR-3B Returns</div>
+          <div class="section-desc">Upload GSTR-3B return PDFs. We'll extract the Date of ARN, payment date from Table 2(d) and the period from the top-right corner.</div>
+          <div class="upload-zone" id="gstr3bUploadZone">
+            <input type="file" id="gstr3bFiles" multiple accept=".pdf,.json" onchange="handleGSTR3BUpload(event)">
+            <div class="upload-icon">📄</div>
+            <div class="upload-text">Drop GSTR-3B return files here or click to browse</div>
+            <div class="upload-sub">Supports PDF files — upload all months at once</div>
+          </div>
+          <div id="gstr3bFileList" style="margin-top:1rem;"></div>
+        </div>
+
+        <div style="text-align:center; margin:1.5rem 0;">
+          <button class="btn btn-primary btn-lg" onclick="runGSTCompliance()">
+            ⚡ Run GST Compliance Check
+          </button>
+        </div>
+      </div>
+
+      <!-- GST Results Table -->
+      <div class="section-card" id="gstResultsCard" style="display:none;">
+        <div class="section-title">📊 GST Compliance Results</div>
+        <div class="section-desc">Filing status for GSTR-1 and GSTR-3B returns.</div>
+        <div class="compliance-table-wrap">
+          <table class="compliance-table" id="gstResultsTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Return Type</th>
+                <th>Tax Period</th>
+                <th>Due Date</th>
+                <th>Filing Date (ARN)</th>
+                <th>Payment Date</th>
+                <th>Delay (Days)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="gstResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TDS ==================== -->
+    <section class="tab-panel" id="panel-tds">
+      <div class="section-card">
+        <div class="section-title">💰 TDS Compliance Check</div>
+        <div class="section-desc">Track TDS quarterly return filings (24Q, 26Q, 27Q, 27EQ) and verify timely compliance.</div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">📝 Enter TDS Filing Details</div>
+        <div class="section-desc">Provide quarterly return filing information for each form type.</div>
+
+        <div class="tds-quarter-grid" id="tdsGrid">
+          <!-- Q1 -->
+          <div class="quarter-card">
+            <div class="quarter-header">
+              <span>📅 Q1 (Apr–Jun)</span>
+              <span class="month-status not-uploaded" id="tdsQ1Status">Not Filed</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Form Type</label>
+              <select class="form-input" id="tdsQ1Form">
+                <option value="24Q">24Q (Salary)</option>
+                <option value="26Q">26Q (Non-Salary)</option>
+                <option value="27Q">27Q (Non-Resident)</option>
+                <option value="27EQ">27EQ (TCS)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Filing Date</label>
+              <input type="date" class="form-input" id="tdsQ1Date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Acknowledgement No.</label>
+              <input type="text" class="form-input" id="tdsQ1Ack" placeholder="Token / Ack No.">
+            </div>
+          </div>
+          <!-- Q2 -->
+          <div class="quarter-card">
+            <div class="quarter-header">
+              <span>📅 Q2 (Jul–Sep)</span>
+              <span class="month-status not-uploaded" id="tdsQ2Status">Not Filed</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Form Type</label>
+              <select class="form-input" id="tdsQ2Form">
+                <option value="24Q">24Q (Salary)</option>
+                <option value="26Q">26Q (Non-Salary)</option>
+                <option value="27Q">27Q (Non-Resident)</option>
+                <option value="27EQ">27EQ (TCS)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Filing Date</label>
+              <input type="date" class="form-input" id="tdsQ2Date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Acknowledgement No.</label>
+              <input type="text" class="form-input" id="tdsQ2Ack" placeholder="Token / Ack No.">
+            </div>
+          </div>
+          <!-- Q3 -->
+          <div class="quarter-card">
+            <div class="quarter-header">
+              <span>📅 Q3 (Oct–Dec)</span>
+              <span class="month-status not-uploaded" id="tdsQ3Status">Not Filed</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Form Type</label>
+              <select class="form-input" id="tdsQ3Form">
+                <option value="24Q">24Q (Salary)</option>
+                <option value="26Q">26Q (Non-Salary)</option>
+                <option value="27Q">27Q (Non-Resident)</option>
+                <option value="27EQ">27EQ (TCS)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Filing Date</label>
+              <input type="date" class="form-input" id="tdsQ3Date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Acknowledgement No.</label>
+              <input type="text" class="form-input" id="tdsQ3Ack" placeholder="Token / Ack No.">
+            </div>
+          </div>
+          <!-- Q4 -->
+          <div class="quarter-card">
+            <div class="quarter-header">
+              <span>📅 Q4 (Jan–Mar)</span>
+              <span class="month-status not-uploaded" id="tdsQ4Status">Not Filed</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Form Type</label>
+              <select class="form-input" id="tdsQ4Form">
+                <option value="24Q">24Q (Salary)</option>
+                <option value="26Q">26Q (Non-Salary)</option>
+                <option value="27Q">27Q (Non-Resident)</option>
+                <option value="27EQ">27EQ (TCS)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Filing Date</label>
+              <input type="date" class="form-input" id="tdsQ4Date">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Acknowledgement No.</label>
+              <input type="text" class="form-input" id="tdsQ4Ack" placeholder="Token / Ack No.">
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin:1.5rem 0;">
+          <button class="btn btn-primary btn-lg" onclick="runTDSCompliance()">
+            ⚡ Run TDS Compliance Check
+          </button>
+        </div>
+      </div>
+
+      <div class="section-card" id="tdsResultsCard" style="display:none;">
+        <div class="section-title">📊 TDS Compliance Results</div>
+        <div class="compliance-table-wrap">
+          <table class="compliance-table" id="tdsResultsTable">
+            <thead>
+              <tr>
+                <th>Quarter</th>
+                <th>Form</th>
+                <th>Due Date</th>
+                <th>Filing Date</th>
+                <th>Delay (Days)</th>
+                <th>Ack No.</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tdsResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ESI ==================== -->
+    <section class="tab-panel" id="panel-esi">
+      <div class="section-card">
+        <div class="section-title">🏥 ESI Compliance Check</div>
+        <div class="section-desc">Upload ESI contribution bifurcation PDFs and payment challan PDFs for each month of the financial year.</div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">📤 Upload ESI Documents</div>
+        <div class="section-desc">For each month, upload: (1) Contribution bifurcation PDF (employer + employee split) and (2) Payment challan PDF (to verify payment date).</div>
+
+        <div class="months-grid" id="esiMonthsGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <div style="text-align:center; margin:1.5rem 0;">
+        <button class="btn btn-primary btn-lg" onclick="runESICompliance()">
+          ⚡ Run ESI Compliance Check
+        </button>
+      </div>
+
+      <div class="section-card" id="esiResultsCard" style="display:none;">
+        <div class="section-title">📊 ESI Compliance Results</div>
+        <div class="compliance-table-wrap">
+          <table class="compliance-table" id="esiResultsTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Employer Contribution</th>
+                <th>Employee Contribution</th>
+                <th>Total</th>
+                <th>Due Date</th>
+                <th>Payment Date</th>
+                <th>Delay (Days)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="esiResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PF ==================== -->
+    <section class="tab-panel" id="panel-pf">
+      <div class="section-card">
+        <div class="section-title">🏦 PF Compliance Check</div>
+        <div class="section-desc">Upload PF contribution bifurcation PDFs and payment challan PDFs for each month of the financial year.</div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">📤 Upload PF Documents</div>
+        <div class="section-desc">For each month, upload: (1) Contribution bifurcation PDF (employer + employee split) and (2) Payment challan PDF (to verify payment date).</div>
+
+        <div class="months-grid" id="pfMonthsGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <div style="text-align:center; margin:1.5rem 0;">
+        <button class="btn btn-primary btn-lg" onclick="runPFCompliance()">
+          ⚡ Run PF Compliance Check
+        </button>
+      </div>
+
+      <div class="section-card" id="pfResultsCard" style="display:none;">
+        <div class="section-title">📊 PF Compliance Results</div>
+        <div class="compliance-table-wrap">
+          <table class="compliance-table" id="pfResultsTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Employer Contribution</th>
+                <th>Employee Contribution</th>
+                <th>Total</th>
+                <th>Due Date</th>
+                <th>Payment Date</th>
+                <th>Delay (Days)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="pfResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PT ==================== -->
+    <section class="tab-panel" id="panel-pt">
+      <div class="section-card">
+        <div class="section-title">📋 Professional Tax (PT) Compliance Check</div>
+        <div class="section-desc">Upload PT return PDFs for each month. The system will detect the month and filing dates automatically.</div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">📤 Upload PT Returns</div>
+        <div class="section-desc">Upload PT return PDFs for all 12 months (April to March). The month will be auto-detected from the document.</div>
+
+        <div class="months-grid" id="ptMonthsGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+
+      <div style="text-align:center; margin:1.5rem 0;">
+        <button class="btn btn-primary btn-lg" onclick="runPTCompliance()">
+          ⚡ Run PT Compliance Check
+        </button>
+      </div>
+
+      <div class="section-card" id="ptResultsCard" style="display:none;">
+        <div class="section-title">📊 PT Compliance Results</div>
+        <div class="compliance-table-wrap">
+          <table class="compliance-table" id="ptResultsTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Tax Amount</th>
+                <th>Due Date</th>
+                <th>Filing Date</th>
+                <th>Payment Date</th>
+                <th>Delay (Days)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ptResultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EXPORT ==================== -->
+    <section class="tab-panel" id="panel-export">
+      <div class="section-card">
+        <div class="section-title">📥 Export Compliance Report</div>
+        <div class="section-desc">Generate a comprehensive Excel workbook with compliance details for all statutory heads.</div>
+      </div>
+
+      <div class="export-preview">
+        <div class="section-title" style="margin-bottom:1rem;">📋 Report Summary</div>
+        <div class="export-summary-grid">
+          <div class="export-summary-item">
+            <span class="export-summary-icon">🏛️</span>
+            <div>
+              <div class="export-summary-label">GST Returns</div>
+              <div class="export-summary-value" id="exportGstCount">0 processed</div>
+            </div>
+          </div>
+          <div class="export-summary-item">
+            <span class="export-summary-icon">💰</span>
+            <div>
+              <div class="export-summary-label">TDS Quarters</div>
+              <div class="export-summary-value" id="exportTdsCount">0 processed</div>
+            </div>
+          </div>
+          <div class="export-summary-item">
+            <span class="export-summary-icon">🏥</span>
+            <div>
+              <div class="export-summary-label">ESI Months</div>
+              <div class="export-summary-value" id="exportEsiCount">0 processed</div>
+            </div>
+          </div>
+          <div class="export-summary-item">
+            <span class="export-summary-icon">🏦</span>
+            <div>
+              <div class="export-summary-label">PF Months</div>
+              <div class="export-summary-value" id="exportPfCount">0 processed</div>
+            </div>
+          </div>
+          <div class="export-summary-item">
+            <span class="export-summary-icon">📋</span>
+            <div>
+              <div class="export-summary-label">PT Months</div>
+              <div class="export-summary-value" id="exportPtCount">0 processed</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+
+        <div id="exportComplianceSummary"></div>
+      </div>
+
+      <div class="export-btn-wrap">
+        <button class="btn btn-success btn-lg" onclick="exportToExcel()" id="exportBtn">
+          📥 Export Compliance Report to Excel
+        </button>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.75rem;">
+          Generates an .xlsx file with separate sheets for GST, TDS, ESI, PF, PT, and a Summary sheet.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
